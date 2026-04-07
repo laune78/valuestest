@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ценностный компас</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1a1410;
+    --paper: #f5f0e8;
+    --warm: #c8a97a;
+    --accent: #8b4a2f;
+    --muted: #8a7d6e;
+    --light: #e8e0d0;
+    --card-bg: #faf7f2;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Jost', sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background:
+      radial-gradient(ellipse at 15% 20%, rgba(200,169,122,0.12) 0%, transparent 50%),
+      radial-gradient(ellipse at 85% 80%, rgba(139,74,47,0.08) 0%, transparent 50%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .header {
+    text-align: center;
+    margin-bottom: 48px;
+    padding-bottom: 32px;
+    border-bottom: 1px solid var(--light);
+    opacity: 0;
+    animation: fadeUp 0.8s ease forwards;
+  }
+
+  .header-label {
+    font-size: 11px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--warm);
+    margin-bottom: 16px;
+  }
+
+  .header h1 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(36px, 6vw, 52px);
+    font-weight: 300;
+    line-height: 1.1;
+    margin-bottom: 16px;
+  }
+
+  .header h1 em { font-style: italic; color: var(--accent); }
+
+  .header p {
+    font-size: 14px;
+    color: var(--muted);
+    line-height: 1.7;
+    max-width: 460px;
+    margin: 0 auto 20px;
+  }
+
+  .schwartz-note {
+    display: inline-block;
+    font-size: 11px;
+    color: var(--muted);
+    border: 1px solid var(--light);
+    padding: 6px 14px;
+    border-radius: 20px;
+    letter-spacing: 0.04em;
+  }
+
+  .progress-wrap {
+    margin-bottom: 40px;
+    opacity: 0;
+    animation: fadeUp 0.8s ease 0.2s forwards;
+  }
+
+  .progress-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+
+  .progress-label { font-size: 12px; color: var(--muted); letter-spacing: 0.05em; }
+  .progress-count { font-family: 'Cormorant Garamond', serif; font-size: 18px; color: var(--ink); }
+
+  .progress-track { height: 2px; background: var(--light); border-radius: 2px; overflow: hidden; }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--warm), var(--accent));
+    border-radius: 2px;
+    transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .block-label {
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--warm);
+    text-align: center;
+    margin-bottom: 20px;
+    opacity: 0.7;
+  }
+
+  .question-block {
+    opacity: 0;
+    animation: fadeUp 0.6s ease forwards;
+  }
+
+  .question-context {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: 15px;
+    color: var(--muted);
+    text-align: center;
+    margin-bottom: 20px;
+    line-height: 1.6;
+  }
+
+  .question-text {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(19px, 3.2vw, 25px);
+    font-weight: 400;
+    line-height: 1.45;
+    text-align: center;
+    color: var(--ink);
+    margin-bottom: 32px;
+    min-height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .options { display: flex; flex-direction: column; gap: 11px; margin-bottom: 28px; }
+
+  .option-btn {
+    background: var(--card-bg);
+    border: 1.5px solid var(--light);
+    border-radius: 4px;
+    padding: 18px 22px;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.25s ease;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .option-btn::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 0;
+    background: linear-gradient(90deg, rgba(200,169,122,0.15), transparent);
+    transition: width 0.3s ease;
+  }
+
+  .option-btn:hover { border-color: var(--warm); transform: translateX(4px); }
+  .option-btn:hover::before { width: 100%; }
+
+  .option-btn.selected {
+    border-color: var(--accent);
+    background: rgba(139,74,47,0.04);
+  }
+
+  .option-btn.selected::after {
+    content: '✓';
+    position: absolute;
+    right: 18px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--accent);
+    font-size: 15px;
+  }
+
+  .option-content { display: flex; align-items: flex-start; }
+
+  .option-letter {
+    display: inline-flex;
+    width: 21px; height: 21px;
+    border: 1px solid var(--warm);
+    border-radius: 50%;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    color: var(--warm);
+    margin-right: 12px;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  .option-text { font-size: 14px; line-height: 1.6; color: var(--ink); }
+
+  /* Triple choice */
+  .options-triple { display: flex; flex-direction: column; gap: 10px; margin-bottom: 28px; }
+
+  /* Scale */
+  .scale-wrap { margin-bottom: 28px; }
+  .scale-labels { display: flex; justify-content: space-between; margin-bottom: 12px; }
+  .scale-label { font-size: 12px; color: var(--muted); max-width: 130px; line-height: 1.4; }
+  .scale-label:last-child { text-align: right; }
+  .scale-buttons { display: flex; gap: 8px; justify-content: center; }
+
+  .scale-btn {
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    border: 1.5px solid var(--light);
+    background: var(--card-bg);
+    cursor: pointer;
+    font-size: 14px;
+    color: var(--muted);
+    transition: all 0.2s ease;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Jost', sans-serif;
+  }
+
+  .scale-btn:hover { border-color: var(--warm); color: var(--ink); }
+  .scale-btn.selected { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  /* Rank */
+  .rank-intro { font-size: 13px; color: var(--muted); text-align: center; margin-bottom: 16px; }
+  .rank-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 28px; }
+
+  .rank-item {
+    background: var(--card-bg);
+    border: 1.5px solid var(--light);
+    border-radius: 4px;
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    cursor: grab;
+    user-select: none;
+    transition: all 0.2s ease;
+  }
+
+  .rank-item:active { cursor: grabbing; opacity: 0.85; }
+  .rank-item.dragging { opacity: 0.5; border-color: var(--warm); }
+  .rank-item.drag-over { border-color: var(--accent); background: rgba(139,74,47,0.04); }
+
+  .rank-num {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 20px;
+    color: var(--warm);
+    width: 24px;
+    flex-shrink: 0;
+    text-align: center;
+  }
+
+  .rank-text { font-size: 13px; line-height: 1.5; color: var(--ink); }
+  .rank-handle { margin-left: auto; color: var(--light); font-size: 16px; }
+
+  .nav-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .btn-back {
+    font-size: 13px;
+    color: var(--muted);
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 10px 0;
+    letter-spacing: 0.05em;
+    transition: color 0.2s;
+    font-family: 'Jost', sans-serif;
+  }
+
+  .btn-back:hover { color: var(--ink); }
+
+  .btn-next {
+    font-family: 'Jost', sans-serif;
+    font-size: 13px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #fff;
+    background: var(--ink);
+    border: none;
+    padding: 14px 32px;
+    border-radius: 2px;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    flex: 1;
+    max-width: 240px;
+  }
+
+  .btn-next:hover { background: var(--accent); transform: translateY(-1px); box-shadow: 0 4px 16px rgba(139,74,47,0.25); }
+  .btn-next:disabled { opacity: 0.35; cursor: not-allowed; transform: none; box-shadow: none; }
+
+  /* Results */
+  .results-wrap { opacity: 0; animation: fadeUp 0.8s ease forwards; }
+
+  .results-header { text-align: center; margin-bottom: 48px; }
+  .results-header h2 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(30px, 5vw, 44px);
+    font-weight: 300;
+    margin-bottom: 12px;
+  }
+  .results-header p { font-size: 14px; color: var(--muted); line-height: 1.7; }
+
+  .value-card {
+    background: var(--card-bg);
+    border: 1px solid var(--light);
+    border-radius: 4px;
+    padding: 26px 26px 22px;
+    margin-bottom: 14px;
+    position: relative;
+    overflow: hidden;
+    opacity: 0;
+    transform: translateY(16px);
+    animation: fadeUp 0.6s ease forwards;
+  }
+
+  .value-card:nth-child(1) { animation-delay: 0.1s; }
+  .value-card:nth-child(2) { animation-delay: 0.25s; }
+  .value-card:nth-child(3) { animation-delay: 0.4s; }
+
+  .value-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+  }
+  .value-card:nth-child(1)::before { background: linear-gradient(90deg, var(--accent), var(--warm)); }
+  .value-card:nth-child(2)::before { background: linear-gradient(90deg, var(--warm), #c4b18a); }
+  .value-card:nth-child(3)::before { background: linear-gradient(90deg, #c4b18a, var(--light)); }
+
+  .value-rank { font-family: 'Cormorant Garamond', serif; font-size: 44px; font-weight: 300; color: var(--light); position: absolute; right: 22px; top: 14px; line-height: 1; }
+  .value-tag { display: inline-block; font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--warm); border: 1px solid rgba(200,169,122,0.4); padding: 3px 8px; border-radius: 2px; margin-bottom: 6px; }
+  .value-name { font-family: 'Cormorant Garamond', serif; font-size: 23px; font-weight: 400; color: var(--ink); margin-bottom: 4px; }
+
+  .schwartz-link {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+    margin-bottom: 12px;
+    font-style: italic;
+  }
+
+  .value-score-bar { height: 2px; background: var(--light); border-radius: 2px; margin-bottom: 14px; overflow: hidden; }
+  .value-score-fill { height: 100%; background: linear-gradient(90deg, var(--warm), var(--accent)); border-radius: 2px; transition: width 1s cubic-bezier(0.4, 0, 0.2, 1) 0.5s; }
+
+  .value-description { font-size: 14px; line-height: 1.75; color: #4a3f32; margin-bottom: 12px; }
+
+  .value-professional {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.7;
+    padding-top: 12px;
+    border-top: 1px solid var(--light);
+    font-style: italic;
+  }
+
+  .results-divider { text-align: center; margin: 36px 0; color: var(--light); font-size: 18px; letter-spacing: 0.5em; }
+
+  .insight-block {
+    background: rgba(139,74,47,0.04);
+    border-left: 3px solid var(--warm);
+    padding: 20px 22px;
+    border-radius: 0 4px 4px 0;
+    margin-bottom: 24px;
+    opacity: 0;
+    animation: fadeUp 0.6s ease 0.7s forwards;
+  }
+
+  .insight-block h3 { font-family: 'Cormorant Garamond', serif; font-size: 18px; font-weight: 400; margin-bottom: 8px; }
+  .insight-block p { font-size: 13px; line-height: 1.8; color: #5a4d3e; }
+
+  .tension-block {
+    background: rgba(200,169,122,0.07);
+    border: 1px solid rgba(200,169,122,0.3);
+    padding: 18px 22px;
+    border-radius: 4px;
+    margin-bottom: 24px;
+    opacity: 0;
+    animation: fadeUp 0.6s ease 0.85s forwards;
+  }
+
+  .tension-block h3 { font-family: 'Cormorant Garamond', serif; font-size: 16px; font-weight: 400; margin-bottom: 6px; color: var(--accent); }
+  .tension-block p { font-size: 13px; line-height: 1.75; color: #5a4d3e; }
+
+  .btn-restart {
+    display: block; width: 100%;
+    font-family: 'Jost', sans-serif;
+    font-size: 12px; letter-spacing: 0.15em; text-transform: uppercase;
+    color: var(--muted); background: none; border: 1px solid var(--light);
+    padding: 14px; border-radius: 2px; cursor: pointer;
+    transition: all 0.25s ease; margin-top: 20px;
+    opacity: 0; animation: fadeUp 0.6s ease 1s forwards;
+  }
+
+  .btn-restart:hover { border-color: var(--ink); color: var(--ink); }
+
+  .page-transition {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: var(--paper); z-index: 100;
+    pointer-events: none; opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+  .page-transition.active { opacity: 1; pointer-events: all; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @media (max-width: 480px) {
+    .container { padding: 28px 16px 60px; }
+    .nav-row { flex-direction: column-reverse; }
+    .btn-next { max-width: 100%; }
+    .btn-back { align-self: center; }
+  }
+</style>
+</head>
+<body>
+
+<div class="page-transition" id="transition"></div>
+
+<div class="container">
+  <div class="header" id="mainHeader">
+    <div class="header-label">Профессиональный профиль</div>
+    <h1>Ценностный<br><em>компас</em></h1>
+    <p>Серия ситуативных вопросов, чтобы выявить, что на самом деле движет вами в профессиональной жизни прямо сейчас.</p>
+    <span class="schwartz-note">Методология: профессиональные ценности + теория базовых ценностей Шварца</span>
+  </div>
+
+  <div class="progress-wrap" id="progressWrap">
+    <div class="progress-meta">
+      <span class="progress-label">Вопрос</span>
+      <span class="progress-count" id="progressCount">1 / 25</span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill" style="width:4%"></div>
+    </div>
+  </div>
+
+  <div id="questionArea"></div>
+  <div id="resultsArea" style="display:none"></div>
+</div>
+
+<script>
+// ──────────────────────────────────────────
+// VALUE DEFINITIONS (10 categories)
+// ──────────────────────────────────────────
+const VALUES = {
+  growth:      { name: 'Развитие и рост',            schwartz: 'Достижение, Стимуляция' },
+  recognition: { name: 'Признание и реализация',     schwartz: 'Власть-ресурсы, Репутация' },
+  freedom:     { name: 'Свобода и независимость',    schwartz: 'Самостоятельность-действие, Самостоятельность-мысль' },
+  balance:     { name: 'Баланс и благополучие',      schwartz: 'Безопасность личная, Гедонизм' },
+  connection:  { name: 'Сотрудничество и отношения', schwartz: 'Благожелательность-забота, Благожелательность-надёжность' },
+  creativity:  { name: 'Творчество и самовыражение', schwartz: 'Самостоятельность-мысль, Стимуляция' },
+  material:    { name: 'Материальное благополучие',  schwartz: 'Власть-ресурсы, Достижение' },
+  impact:      { name: 'Польза и значимость',        schwartz: 'Универсализм-забота, Благожелательность' },
+  stability:   { name: 'Стабильность и безопасность',schwartz: 'Безопасность личная, Конформность-правила' },
+  reputation:  { name: 'Репутация и профессиональный статус', schwartz: 'Репутация, Власть-доминирование' }
+};
+
+const VALUE_DETAILS = {
+  growth: {
+    description: 'Профессиональная жизнь — это прежде всего движение. Ощущение роста компетентности, преодоления новых рубежей, расширения возможностей даёт больше удовлетворения, чем стабильный успех на одном уровне. Стагнация переживается острее, чем внешние неудачи.',
+    professional: 'Ключевые условия: среда с реальными вызовами, чёткие маркеры прогресса, регулярный выход за зону комфорта. Деньги и признание приходят легче, когда есть ощущение роста — не наоборот.'
+  },
+  recognition: {
+    description: 'Важно не просто делать — важно, чтобы это замечали и ценили. Не из тщеславия, а потому что признание — это подтверждение реализованности, свидетельство того, что работа имеет вес в профессиональном мире.',
+    professional: 'Ключевые условия: видимость результата, обратная связь от среды — клиентов, коллег, сообщества. Без этого даже качественная работа ощущается незаконченной.'
+  },
+  freedom: {
+    description: 'Автономия — не просто комфорт, а базовое условие эффективности. Возможность самостоятельно расставлять приоритеты, управлять временем и принимать решения превращает работу в источник энергии, а не её расходник.',
+    professional: 'Ключевые условия: минимум жёстких внешних структур, самостоятельное выстраивание процессов. Форматы с микроменеджментом или постоянным согласованием — вероятно, не ваш вариант.'
+  },
+  balance: {
+    description: 'Устойчивость воспринимается как ресурс, а не слабость. Долгосрочная эффективность важнее краткосрочного рывка. Есть способность замечать сигналы усталости и понимание, что забота о себе — часть профессионализма, а не его противоположность.',
+    professional: 'Ключевые условия: предсказуемый ритм, возможность восстановления, работа без постоянного авральногo режима. Проекты с чёткими границами подходят лучше, чем форматы «горящих» задач.'
+  },
+  connection: {
+    description: 'Профессиональные отношения — не фон, а сама ткань работы. Важно договариваться, строить, поддерживать. Совместное достижение результата приносит больше удовлетворения, чем одиночная победа.',
+    professional: 'Ключевые условия: доверие в рабочей среде, возможность сотрудничества, долгосрочные профессиональные связи. Командные и партнёрские форматы раскрывают лучше, чем полностью изолированная работа.'
+  },
+  creativity: {
+    description: 'Есть потребность в пространстве, где нестандартное мышление востребовано. Шаблонные задачи истощают — не потому что их невозможно выполнить, а потому что они не дают стать собой в работе.',
+    professional: 'Ключевые условия: пространство для собственного голоса, задачи без единственно правильного решения, среда, где авторский подход ценится.'
+  },
+  material: {
+    description: 'Финансовая безопасность и достойное вознаграждение — один из главных критериев профессионального выбора. Честное признание этого факта само по себе является точкой опоры, а не источником вины.',
+    professional: 'Ключевые условия: прямая связь между усилием и финансовым результатом, возможность влиять на уровень дохода. Форматы с фиксированным потолком заработка — вероятно, не оптимальные.'
+  },
+  impact: {
+    description: 'Работа приобретает смысл, когда виден её след в жизни других — клиентов, сообщества, системы. Не абстрактно, а конкретно: этот человек изменился, эта проблема решена.',
+    professional: 'Ключевые условия: прямой контакт с результатом своего труда, профессии и проекты с явным человеческим или социальным значением. Работа ради работы не держит — нужен ответ на вопрос «зачем».'
+  },
+  stability: {
+    description: 'Предсказуемость — не консерватизм, а рабочее условие. Важно знать, на что можно рассчитывать: в доходе, в рабочей среде, в профессиональных отношениях. Неопределённость как постоянный фон истощает.',
+    professional: 'Ключевые условия: понятные правила игры, стабильный доход или чёткий путь к нему, надёжная среда. Риск возможен, но должен быть просчитанным, а не постоянным.'
+  },
+  reputation: {
+    description: 'Важна позиция в профессиональном пространстве — не просто хорошо делать работу, но и быть известным как человек, который её делает. Профессиональная репутация воспринимается как реальный актив.',
+    professional: 'Ключевые условия: присутствие в профессиональном сообществе, публичность результатов, возможность накапливать профессиональный авторитет. Анонимная хорошая работа ощущается как упущенная возможность.'
+  }
+};
+
+// ──────────────────────────────────────────
+// SCHWARTZ TENSION PAIRS (противоположные полюса)
+// ──────────────────────────────────────────
+const TENSIONS = [
+  { pair: ['freedom', 'stability'],    text: 'Свобода и стабильность у вас в противоречии — это нормально, такова структура ценностного пространства по Шварцу. Вопрос не в том, чтобы выбрать одно, а в том, какой минимум стабильности даёт вам достаточно безопасности для движения.' },
+  { pair: ['impact', 'material'],      text: 'Польза и материальное благополучие нередко воспринимаются как противоположности — особенно в помогающих профессиях. Но это ложная дихотомия: высокий профессиональный уровень и достойный доход усиливают, а не отменяют друг друга.' },
+  { pair: ['recognition', 'balance'],  text: 'Признание требует видимости и усилий, баланс — ограничений и восстановления. Важно выстроить формат, где публичность и профессиональное присутствие не съедают ресурс, а встроены в ритм.' },
+  { pair: ['creativity', 'stability'], text: 'Творчество тяготеет к неопределённости и эксперименту, стабильность — к предсказуемости. Одно рабочее решение: создавать стабильную структуру вокруг творческой работы, а не внутри неё.' },
+  { pair: ['growth', 'balance'],       text: 'Рост и баланс часто конкурируют за одни и те же ресурсы — время и энергию. Задача не в выборе между ними, а в поиске темпа, при котором развитие не истощает, а питает.' },
+];
+
+// ──────────────────────────────────────────
+// QUESTIONS (25 вопросов, 3 формата)
+// ──────────────────────────────────────────
+const QUESTIONS = [
+  // БЛОК 1: Ситуативные выборы (форсированный выбор из двух)
+  {
+    type: 'choice', block: 'Ситуации',
+    context: 'Представьте реальную рабочую ситуацию',
+    text: 'Вам предложили два проекта. Где вы скажете «да» без лишних раздумий?',
+    options: [
+      { text: 'Сложный, требует новых навыков — не уверена, что справлюсь, но это интересно', values: { growth: 2, creativity: 1 } },
+      { text: 'Важный, результат будет виден людям — у кого-то что-то изменится реально', values: { impact: 2, connection: 1 } }
+    ]
+  },
+  {
+    type: 'choice', block: 'Ситуации',
+    context: 'О рабочей среде',
+    text: 'Что быстрее всего «убивает» вашу мотивацию?',
+    options: [
+      { text: 'Нет никакой свободы: всё согласуется, всё регламентировано, моё мнение не спрашивают', values: { freedom: 2, creativity: 1 } },
+      { text: 'Хорошая работа не замечается — ни клиентами, ни коллегами, ни рынком', values: { recognition: 2, reputation: 1 } }
+    ]
+  },
+  {
+    type: 'choice', block: 'Ситуации',
+    context: 'Выбор формата',
+    text: 'Две идеальные рабочие недели. Какую предпочтёте?',
+    options: [
+      { text: 'Погружена в одну сложную задачу и вижу, как расту в процессе', values: { growth: 2 } },
+      { text: 'Разные задачи, есть место для нестандартных решений и собственного почерка', values: { creativity: 2, freedom: 1 } }
+    ]
+  },
+  {
+    type: 'choice', block: 'Ситуации',
+    context: 'Момент настоящего удовлетворения',
+    text: 'Последний раз, когда вы почувствовали «ради этого стоит работать» — что это было?',
+    options: [
+      { text: 'Поняла, что умею то, чего раньше не умела — что-то реально изменилось в компетентности', values: { growth: 2, recognition: 1 } },
+      { text: 'Увидела конкретный результат в жизни другого человека — изменение, к которому я причастна', values: { impact: 2, connection: 1 } }
+    ]
+  },
+  {
+    type: 'choice', block: 'Ситуации',
+    context: 'Про деньги',
+    text: 'Что ближе к вашей реальной логике, когда думаете о деньгах в работе?',
+    options: [
+      { text: 'Деньги — важный критерий, я честно ставлю их в приоритет при оценке возможностей', values: { material: 2, stability: 1 } },
+      { text: 'Деньги важны, но приходят сами, когда делаю то, что мне по-настоящему важно', values: { impact: 1, growth: 1, freedom: 1 } }
+    ]
+  },
+  {
+    type: 'choice', block: 'Ситуации',
+    context: 'Про рабочие отношения',
+    text: 'Что для вас ценнее в профессиональной жизни?',
+    options: [
+      { text: 'Хорошие устойчивые отношения с людьми, с которыми работаю — это само по себе часть смысла', values: { connection: 2, stability: 1 } },
+      { text: 'Полная автономия — лучше работаю одна, сама, в своём темпе и по своим правилам', values: { freedom: 2, creativity: 1 } }
+    ]
+  },
+  {
+    type: 'choice', block: 'Ситуации',
+    context: 'Компромисс',
+    text: 'Интересный проект, хороший гонорар, жёсткий дедлайн и высокая нагрузка на два месяца. Вы:',
+    options: [
+      { text: 'Скорее соглашусь — интерес и деньги перевешивают временный дискомфорт', values: { material: 1, growth: 1, recognition: 1 } },
+      { text: 'Скорее откажусь или буду торговаться — ритм и восстановление для меня не менее важны, чем задача', values: { balance: 2, stability: 1 } }
+    ]
+  },
+  {
+    type: 'choice', block: 'Ситуации',
+    context: 'Признание',
+    text: 'Вы сделали по-настоящему хорошую работу. Что важнее почувствовать?',
+    options: [
+      { text: 'Что другие это увидели и оценили — публично, явно, ощутимо', values: { recognition: 2, reputation: 1 } },
+      { text: 'Что я сама это сделала так, как считала нужным — своя оценка важнее внешней', values: { freedom: 1, creativity: 1, growth: 1 } }
+    ]
+  },
+  {
+    type: 'choice', block: 'Ситуации',
+    context: 'Про смысл',
+    text: 'Что чаще всего возвращает к мысли «я занимаюсь правильным делом»?',
+    options: [
+      { text: 'Понимаю, что то, что я делаю, реально меняет чью-то жизнь или ситуацию', values: { impact: 2, connection: 1 } },
+      { text: 'Вижу собственный прогресс — сегодня я лучше, чем год назад', values: { growth: 2 } }
+    ]
+  },
+  {
+    type: 'choice', block: 'Ситуации',
+    context: 'Кризисный момент',
+    text: 'Работа не приносит ни денег, ни признания, но даёт что-то одно. Что удержало бы вас дольше?',
+    options: [
+      { text: 'Ощущение, что я расту — даже если пока без результата', values: { growth: 2 } },
+      { text: 'Возможность делать именно то, что я хочу, так, как я хочу', values: { freedom: 2, creativity: 1 } }
+    ]
+  },
+
+  // БЛОК 2: Тройной выбор (выбрать одно из трёх)
+  {
+    type: 'triple', block: 'Приоритеты',
+    context: 'Выберите одно — то, что резонирует сильнее всего',
+    text: 'В идеальной профессиональной жизни для вас самое главное — это:',
+    options: [
+      { text: 'Постоянно расти и расширять свои возможности', values: { growth: 2 } },
+      { text: 'Иметь полный контроль над тем, как и когда я работаю', values: { freedom: 2 } },
+      { text: 'Знать, что мой доход стабилен и предсказуем', values: { stability: 2, material: 1 } }
+    ]
+  },
+  {
+    type: 'triple', block: 'Приоритеты',
+    context: 'Выберите одно',
+    text: 'Что из этого вам важнее всего в профессиональных достижениях?',
+    options: [
+      { text: 'Быть признанной в своей области — иметь имя и репутацию', values: { reputation: 2, recognition: 1 } },
+      { text: 'Видеть реальное влияние своей работы на людей', values: { impact: 2 } },
+      { text: 'Чувствовать, что я реализую свой потенциал в полной мере', values: { growth: 2, creativity: 1 } }
+    ]
+  },
+  {
+    type: 'triple', block: 'Приоритеты',
+    context: 'Выберите одно',
+    text: 'Если бы вам пришлось выбирать между этими рисками — какого вы избегаете сильнее всего?',
+    options: [
+      { text: 'Финансовая нестабильность — неизвестность с доходом', values: { stability: 2, material: 1 } },
+      { text: 'Профессиональная невидимость — хорошо работаю, но никто не знает', values: { recognition: 2, reputation: 1 } },
+      { text: 'Потеря автономии — работаю, но не могу ничем управлять сама', values: { freedom: 2 } }
+    ]
+  },
+  {
+    type: 'triple', block: 'Приоритеты',
+    context: 'Выберите одно',
+    text: 'Чего вам сейчас больше всего не хватает в профессиональной жизни?',
+    options: [
+      { text: 'Пространства для собственного выражения — делать по-своему', values: { creativity: 2, freedom: 1 } },
+      { text: 'Финансовой уверенности и стабильности', values: { material: 2, stability: 1 } },
+      { text: 'Ощущения, что моя работа важна и замечается', values: { impact: 1, recognition: 1, reputation: 1 } }
+    ]
+  },
+
+  // БЛОК 3: Шкальные утверждения (1–5)
+  {
+    type: 'scale', block: 'Утверждения',
+    context: 'Насколько это точно про вас?',
+    text: '«Мне важно самой управлять своим временем и приоритетами — это не каприз, а условие продуктивности»',
+    valueLeft: 'Совсем не так',
+    valueRight: 'Именно так',
+    scores: { freedom: [0, 0.5, 1, 1.5, 2] }
+  },
+  {
+    type: 'scale', block: 'Утверждения',
+    context: 'Насколько это точно про вас?',
+    text: '«Я чувствую усталость и раздражение, когда работа превращается в бесконечный поток без пространства для отдыха»',
+    valueLeft: 'Редко замечаю',
+    valueRight: 'Да, точно про меня',
+    scores: { balance: [0, 0.5, 1, 1.5, 2] }
+  },
+  {
+    type: 'scale', block: 'Утверждения',
+    context: 'Насколько это точно про вас?',
+    text: '«Для меня важно создавать что-то своё — со своим почерком, голосом, подходом, а не воспроизводить чужие шаблоны»',
+    valueLeft: 'Не очень важно',
+    valueRight: 'Принципиально важно',
+    scores: { creativity: [0, 0.5, 1, 1.5, 2] }
+  },
+  {
+    type: 'scale', block: 'Утверждения',
+    context: 'Насколько это точно про вас?',
+    text: '«Финансовый результат работы — один из главных критериев, по которым я оцениваю её успех»',
+    valueLeft: 'Деньги не в приоритете',
+    valueRight: 'Один из главных критериев',
+    scores: { material: [0, 0.5, 1, 1.5, 2] }
+  },
+  {
+    type: 'scale', block: 'Утверждения',
+    context: 'Насколько это точно про вас?',
+    text: '«Мне важно быть частью чего-то — команды, сообщества, отношений, которые поддерживают меня»',
+    valueLeft: 'Предпочитаю автономию',
+    valueRight: 'Связи — часть смысла',
+    scores: { connection: [0, 0.5, 1, 1.5, 2] }
+  },
+  {
+    type: 'scale', block: 'Утверждения',
+    context: 'Насколько это точно про вас?',
+    text: '«Мне важно, чтобы в профессиональной жизни было понятно, на что я могу рассчитывать — в доходе, в среде, в отношениях»',
+    valueLeft: 'Неопределённость не пугает',
+    valueRight: 'Предсказуемость очень важна',
+    scores: { stability: [0, 0.5, 1, 1.5, 2] }
+  },
+  {
+    type: 'scale', block: 'Утверждения',
+    context: 'Насколько это точно про вас?',
+    text: '«Для меня важно иметь профессиональное имя — чтобы в своей области меня знали и обращались ко мне как к эксперту»',
+    valueLeft: 'Репутация не в приоритете',
+    valueRight: 'Да, это важная цель',
+    scores: { reputation: [0, 0.5, 1, 1.5, 2] }
+  },
+
+  // БЛОК 4: Расстановка (финальные выборы)
+  {
+    type: 'choice', block: 'Финал',
+    context: 'Долгосрочная перспектива',
+    text: 'Когда вы представляете себя через 10 лет в профессии — что важнее всего увидеть?',
+    options: [
+      { text: 'Я стала экспертом высокого уровня — прошла путь, и это видно', values: { growth: 2, reputation: 1 } },
+      { text: 'Мой след остался — в людях, в изменениях, в области', values: { impact: 2, recognition: 1 } }
+    ]
+  },
+  {
+    type: 'choice', block: 'Финал',
+    context: 'Про признание',
+    text: 'Какое признание для вас реальнее и важнее?',
+    options: [
+      { text: 'Отклик от конкретных людей, которым я помогла — их слова, изменения, благодарность', values: { impact: 2, connection: 1 } },
+      { text: 'Профессиональный статус и репутация в своей области — место в ряду «имён»', values: { reputation: 2, recognition: 1 } }
+    ]
+  },
+  {
+    type: 'choice', block: 'Финал',
+    context: 'Последний вопрос',
+    text: 'Что из этого точнее всего описывает, как вы хотите воспринимать свою работу через несколько лет?',
+    options: [
+      { text: 'Я делаю то, что люблю, так, как считаю нужным — и это приносит достойный доход', values: { freedom: 1, creativity: 1, material: 1 } },
+      { text: 'Я известный профессионал с репутацией и стабильным потоком клиентов', values: { reputation: 2, stability: 1 } }
+    ]
+  }
+];
+
+// ──────────────────────────────────────────
+// STATE
+// ──────────────────────────────────────────
+let currentQ = 0;
+let scores = {};
+let answers = {};
+Object.keys(VALUES).forEach(k => scores[k] = 0);
+
+// ──────────────────────────────────────────
+// RENDER
+// ──────────────────────────────────────────
+function render() {
+  const area = document.getElementById('questionArea');
+  const q = QUESTIONS[currentQ];
+
+  document.getElementById('progressCount').textContent = `${currentQ + 1} / ${QUESTIONS.length}`;
+  document.getElementById('progressFill').style.width = `${((currentQ + 1) / QUESTIONS.length) * 100}%`;
+
+  area.innerHTML = '';
+  const block = document.createElement('div');
+  block.className = 'question-block';
+
+  const isLast = currentQ === QUESTIONS.length - 1;
+  const hasAnswer = answers[currentQ] !== undefined;
+
+  const navRow = `
+    <div class="nav-row">
+      <button class="btn-back" onclick="goBack()" ${currentQ === 0 ? 'style="opacity:0;pointer-events:none"' : ''}>← Назад</button>
+      <button class="btn-next" id="btnNext" onclick="goNext()" ${!hasAnswer ? 'disabled' : ''}>
+        ${isLast ? 'Получить результат' : 'Далее'}
+      </button>
+    </div>
+  `;
+
+  if (q.type === 'choice' || q.type === 'triple') {
+    block.innerHTML = `
+      <div class="block-label">${q.block}</div>
+      <div class="question-context">${q.context}</div>
+      <div class="question-text">${q.text}</div>
+      <div class="options">
+        ${q.options.map((o, i) => `
+          <button class="option-btn ${answers[currentQ] === i ? 'selected' : ''}" onclick="selectOption(${i})">
+            <div class="option-content">
+              <span class="option-letter">${String.fromCharCode(65 + i)}</span>
+              <span class="option-text">${o.text}</span>
+            </div>
+          </button>
+        `).join('')}
+      </div>
+      ${navRow}
+    `;
+  } else if (q.type === 'scale') {
+    const saved = answers[currentQ];
+    block.innerHTML = `
+      <div class="block-label">${q.block}</div>
+      <div class="question-context">${q.context}</div>
+      <div class="question-text">${q.text}</div>
+      <div class="scale-wrap">
+        <div class="scale-labels">
+          <span class="scale-label">${q.valueLeft}</span>
+          <span class="scale-label">${q.valueRight}</span>
+        </div>
+        <div class="scale-buttons">
+          ${[1,2,3,4,5].map(v => `
+            <button class="scale-btn ${saved === v ? 'selected' : ''}" onclick="selectScale(${v})">${v}</button>
+          `).join('')}
+        </div>
+      </div>
+      ${navRow}
+    `;
+  }
+
+  area.appendChild(block);
+}
+
+function selectOption(i) {
+  const prev = answers[currentQ];
+  if (prev !== undefined) {
+    const old = QUESTIONS[currentQ].options[prev].values;
+    Object.entries(old).forEach(([k, v]) => scores[k] -= v);
+  }
+  answers[currentQ] = i;
+  const nw = QUESTIONS[currentQ].options[i].values;
+  Object.entries(nw).forEach(([k, v]) => scores[k] += v);
+
+  document.querySelectorAll('.option-btn').forEach((btn, idx) => btn.classList.toggle('selected', idx === i));
+  document.getElementById('btnNext').disabled = false;
+}
+
+function selectScale(v) {
+  const q = QUESTIONS[currentQ];
+  const prev = answers[currentQ];
+  if (prev !== undefined) {
+    Object.entries(q.scores).forEach(([k, arr]) => scores[k] -= arr[prev - 1]);
+  }
+  answers[currentQ] = v;
+  Object.entries(q.scores).forEach(([k, arr]) => scores[k] += arr[v - 1]);
+
+  document.querySelectorAll('.scale-btn').forEach((btn, idx) => btn.classList.toggle('selected', idx + 1 === v));
+  document.getElementById('btnNext').disabled = false;
+}
+
+function goNext() {
+  if (answers[currentQ] === undefined) return;
+  if (currentQ === QUESTIONS.length - 1) { showResults(); return; }
+  transition(() => { currentQ++; render(); });
+}
+
+function goBack() {
+  if (currentQ === 0) return;
+  transition(() => { currentQ--; render(); });
+}
+
+function transition(fn) {
+  const el = document.getElementById('transition');
+  el.classList.add('active');
+  setTimeout(() => { fn(); setTimeout(() => el.classList.remove('active'), 50); }, 250);
+}
+
+// ──────────────────────────────────────────
+// RESULTS
+// ──────────────────────────────────────────
+function showResults() {
+  document.getElementById('progressWrap').style.display = 'none';
+  document.getElementById('mainHeader').style.display = 'none';
+  document.getElementById('questionArea').style.display = 'none';
+
+  const resultsArea = document.getElementById('resultsArea');
+  resultsArea.style.display = 'block';
+
+  const sorted = Object.entries(scores).sort((a, b) => b[1] - a[1]);
+  const top3 = sorted.slice(0, 3);
+  const maxScore = sorted[0][1] || 1;
+  const topKeys = top3.map(([k]) => k);
+
+  const insight = generateInsight(topKeys);
+  const tension = findTension(topKeys);
+
+  resultsArea.innerHTML = `
+    <div class="results-wrap">
+      <div class="results-header">
+        <div class="header-label">Ваш профиль</div>
+        <h2>Три ведущие<br><em style="font-style:italic;color:var(--accent)">ценности</em></h2>
+        <p>Результат отражает то, что важно прямо сейчас — не «правильный ответ», а актуальный срез</p>
+      </div>
+
+      ${top3.map(([key, score], i) => {
+        const v = VALUES[key];
+        const d = VALUE_DETAILS[key];
+        const pct = Math.round((score / maxScore) * 100);
+        return `
+          <div class="value-card">
+            <div class="value-rank">${i + 1}</div>
+            <div class="value-tag">${['Приоритет', 'Важно', 'Значимо'][i]}</div>
+            <div class="value-name">${v.name}</div>
+            <div class="schwartz-link">По Шварцу: ${v.schwartz}</div>
+            <div class="value-score-bar">
+              <div class="value-score-fill" style="width:0%" data-width="${pct}%"></div>
+            </div>
+            <div class="value-description">${d.description}</div>
+            <div class="value-professional">${d.professional}</div>
+          </div>
+        `;
+      }).join('')}
+
+      <div class="results-divider">· · ·</div>
+
+      <div class="insight-block">
+        <h3>Что это сочетание говорит о вас</h3>
+        <p>${insight}</p>
+      </div>
+
+      ${tension ? `
+        <div class="tension-block">
+          <h3>Внутреннее напряжение</h3>
+          <p>${tension}</p>
+        </div>
+      ` : ''}
+
+      <button class="btn-restart" onclick="restart()">Пройти заново</button>
+    </div>
+  `;
+
+  setTimeout(() => {
+    document.querySelectorAll('.value-score-fill').forEach(el => {
+      el.style.width = el.dataset.width;
+    });
+  }, 100);
+}
+
+function findTension(topKeys) {
+  for (const t of TENSIONS) {
+    if (t.pair.every(p => topKeys.includes(p))) return t.text;
+  }
+  // Check if top 3 contains any tension pair partially
+  for (const t of TENSIONS) {
+    if (t.pair.filter(p => topKeys.includes(p)).length === 2) return t.text;
+  }
+  return null;
+}
+
+function generateInsight(combo) {
+  const has = v => combo.includes(v);
+
+  if (has('growth') && has('freedom') && has('creativity'))
+    return 'Три ценности из одного кластера Шварца — открытость изменениям. Вам нужно пространство для собственного движения: рост как внутреннее расширение, свобода и творчество как рабочие условия, а не привилегии. Форматы, которые подходят лучше всего: независимая экспертная практика, авторские проекты, обучение.';
+  if (has('impact') && has('connection') && has('recognition'))
+    return 'Вас питает контакт с людьми и ощущение реального следа. Профессиональное признание — не тщеславие, а подтверждение вклада. По Шварцу, это сочетание самопреодоления и самоутверждения: вы реализуетесь через других, и вам важно, что это видно.';
+  if (has('stability') && has('material') && has('connection'))
+    return 'Надёжность — ваш фундамент. По Шварцу это кластер сохранения: предсказуемая среда, стабильный доход и доверенные отношения дают вам ресурс для всего остального. Не консерватизм — а умение строить на прочном основании.';
+  if (has('freedom') && has('balance') && has('impact'))
+    return 'Вы ищете устойчивую автономию — не статичную, а живую. Возможность делать значимую работу в своём ритме, не жертвуя восстановлением. По Шварцу это сочетание открытости изменениям и самопреодоления с личной безопасностью.';
+  if (has('growth') && has('recognition'))
+    return 'Рост и признание работают у вас как единый двигатель: внутреннее развитие подтверждается внешним откликом. По Шварцу — достижение и власть-ресурсы в связке. Среда, где это возможно, резко увеличивает вашу продуктивность.';
+  if (has('creativity') && has('freedom'))
+    return 'Ваш профессиональный язык — собственный голос. По Шварцу — самостоятельность мысли и действия. Ограничения в форме или процессе переживаются острее, чем сложность задачи. Вы реализуетесь там, где есть место авторскому.';
+  if (has('material') && has('stability'))
+    return 'Финансовая безопасность — не поверхностное желание, а глубокая ценностная установка. По Шварцу — власть-ресурсы и личная безопасность в связке. Это даёт честную отправную точку: строить практику с чётким вниманием к экономике.';
+  if (has('reputation') && has('recognition'))
+    return 'Профессиональная видимость — для вас реальный актив, не украшение. По Шварцу — репутация и власть-доминирование как мотивационные силы. Вы работаете не только на результат, но и на позицию в профессиональном пространстве.';
+  if (has('impact') && has('creativity'))
+    return 'Вы хотите делать значимое — и делать это по-своему. По Шварцу — универсализм-забота и самостоятельность мысли. Шаблонная работа даже ради хорошей цели вас не удерживает: нужно и смысл, и авторство.';
+
+  const names = combo.slice(0,3).map(k => VALUES[k].name.toLowerCase()).join(', ');
+  return `Ваше сочетание — ${names} — указывает на собственную внутреннюю логику в профессиональных выборах. По теории Шварца, ценности образуют уникальный профиль, и ваш говорит о том, что вы следуете тому, что имеет смысл именно для вас. Это хорошая база для независимой практики.`;
+}
+
+function restart() {
+  transition(() => {
+    currentQ = 0;
+    answers = {};
+    Object.keys(VALUES).forEach(k => scores[k] = 0);
+    document.getElementById('mainHeader').style.display = 'block';
+    document.getElementById('progressWrap').style.display = 'block';
+    document.getElementById('questionArea').style.display = 'block';
+    document.getElementById('resultsArea').style.display = 'none';
+    render();
+  });
+}
+
+render();
+</script>
+</body>
+</html>
